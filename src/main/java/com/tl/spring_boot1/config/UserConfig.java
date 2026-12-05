@@ -1,7 +1,8 @@
 package com.tl.spring_boot1.config;
 
+import com.tl.spring_boot1.repository.UserRepository;
 import com.tl.spring_boot1.security.JwtAuthenticationFilter;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.tl.spring_boot1.util.JwtUtil;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,10 +20,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableMethodSecurity
 public class UserConfig {
 
-    @Autowired
-    private JwtAuthenticationFilter jwtAuthenticationFilter;
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception{
+    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity, JwtUtil jwtUtil, UserRepository userRepository) throws Exception{
 
         // Disable sessions (JWT is stateless)
         httpSecurity.sessionManagement(session -> session
@@ -34,7 +33,7 @@ public class UserConfig {
 
         // Add JWT filter before Spring Security's default authentication
         httpSecurity.addFilterBefore(
-                jwtAuthenticationFilter,
+                new JwtAuthenticationFilter(jwtUtil, userRepository),
                 UsernamePasswordAuthenticationFilter.class
         );
 

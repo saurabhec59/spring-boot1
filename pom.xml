@@ -39,6 +39,14 @@
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
+			<!-- REST Assured is not managed by Spring Boot 4.1: the BOM keeps all its modules on one version -->
+			<dependency>
+				<groupId>io.rest-assured</groupId>
+				<artifactId>rest-assured-bom</artifactId>
+				<version>7.0.0</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 		</dependencies>
 	</dependencyManagement>
 	<dependencies>
@@ -118,6 +126,29 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Boot 4: TestRestTemplate needs RestTemplateBuilder (spring-boot-restclient).
+             Test scope only - the production app makes no outgoing HTTP calls.
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        -->
+
+        <!-- REST Assured: HTTP client + fluent assertions for integration tests (*IT). Version from rest-assured-bom. -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- REST Assured 7+: JSON path engine is a separate module. Jayway = "$.field" syntax (same as MockMvc jsonPath). -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-path-jayway</artifactId>
+            <scope>test</scope>
+        </dependency>
+
 	</dependencies>
 
 	<build>
@@ -125,6 +156,14 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+
+			<!-- Failsafe: runs integration tests (*IT, IT*, *ITCase) during 'mvn verify'.
+			     Version, the 'integration-test' + 'verify' goals and classesDirectory are inherited
+			     from spring-boot-starter-parent's pluginManagement, so declaring it here activates it. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
 			</plugin>
 
 			<!-- JaCoCo: measures test coverage (no thresholds enforced) -->
@@ -140,11 +179,11 @@
 							<goal>prepare-agent</goal>
 						</goals>
 					</execution>
-					<!-- Generates target/site/jacoco/index.html after tests run.
-					     If Failsafe (*IT tests) is added later, change phase to 'post-integration-test' and run 'mvn verify'. -->
+					<!-- Generates target/site/jacoco/index.html covering unit + integration tests.
+					     Runs after Failsafe's ITs but before 'verify' can fail the build. Use 'mvn verify'. -->
 					<execution>
 						<id>report</id>
-						<phase>test</phase>
+						<phase>post-integration-test</phase>
 						<goals>
 							<goal>report</goal>
 						</goals>

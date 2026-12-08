@@ -396,37 +396,37 @@ public class UserControllerTest {
         }
 
         @Test
-        void findUserByIdShouldReturn403WhenAuthorizationHeaderMissing() throws Exception {
+        void findUserByIdShouldReturn401WhenAuthorizationHeaderMissing() throws Exception {
             mockMvc.perform(get("/users/1"))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).findUserById(anyInt());
         }
 
         @Test
-        void findUserByIdShouldReturn403WhenSchemeIsNotBearer() throws Exception {
+        void findUserByIdShouldReturn401WhenSchemeIsNotBearer() throws Exception {
             String testJwtToken = "header.payload.signature";
             mockMvc.perform(get("/users/1")
                             .header("Authorization", "Basic " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).findUserById(anyInt());
         }
 
         @Test
-        void findUserByIdShouldReturn403WhenJwtAccessTokenIsMalformed() throws Exception {
+        void findUserByIdShouldReturn401WhenJwtAccessTokenIsMalformed() throws Exception {
             String testJwtToken = "header.payload...";
 
             when(jwtUtil.validateToken(testJwtToken)).thenReturn(false);
             mockMvc.perform(get("/users/1")
                             .header("Authorization", "Bearer " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).findUserById(anyInt());
         }
 
         @Test
-        void findUserByIdShouldReturn403WhenRequestedUserNotFoundInDB() throws Exception {
+        void findUserByIdShouldReturn401WhenRequestedUserNotFoundInDB() throws Exception {
             String testJwtToken = "header.payload.signature";
             User user = UserBuilder.aUser().withId(1).withRole("USER").build();
 
@@ -436,7 +436,7 @@ public class UserControllerTest {
 
             mockMvc.perform(get("/users/1")
                             .header("Authorization", "Bearer " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).findUserById(anyInt());
         }
@@ -583,37 +583,37 @@ public class UserControllerTest {
         }
 
         @Test
-        void patchUserShouldReturn403WhenAuthorizationHeaderMissing() throws Exception {
+        void patchUserShouldReturn401WhenAuthorizationHeaderMissing() throws Exception {
             mockMvc.perform(patch("/users/1"))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).patchUser(anyInt(), any(UserPatchRequest.class));
         }
 
         @Test
-        void patchUserShouldReturn403WhenSchemeIsNotBearer() throws Exception {
+        void patchUserShouldReturn401WhenSchemeIsNotBearer() throws Exception {
             String testJwtToken = "header.payload.signature";
             mockMvc.perform(patch("/users/1")
                             .header("Authorization", "Basic " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).patchUser(anyInt(), any(UserPatchRequest.class));
         }
 
         @Test
-        void patchUserShouldReturn403WhenJwtAccessTokenIsMalformed() throws Exception {
+        void patchUserShouldReturn401WhenJwtAccessTokenIsMalformed() throws Exception {
             String testJwtToken = "header.payload...";
 
             when(jwtUtil.validateToken(testJwtToken)).thenReturn(false);
             mockMvc.perform(patch("/users/1")
                             .header("Authorization", "Bearer " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).patchUser(anyInt(), any(UserPatchRequest.class));
         }
 
         @Test
-        void patchUserShouldReturn403WhenRequestedUserNotFoundInDB() throws Exception {
+        void patchUserShouldReturn401WhenRequestedUserNotFoundInDB() throws Exception {
             String testJwtToken = "header.payload.signature";
             User user = UserBuilder.aUser().withId(1).withRole("USER").build();
 
@@ -623,7 +623,7 @@ public class UserControllerTest {
 
             mockMvc.perform(patch("/users/1")
                             .header("Authorization", "Bearer " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).patchUser(anyInt(), any(UserPatchRequest.class));
         }
@@ -712,37 +712,37 @@ public class UserControllerTest {
         }
 
         @Test
-        void deleteUserShouldReturn403WhenAuthorizationHeaderMissing() throws Exception {
+        void deleteUserShouldReturn401WhenAuthorizationHeaderMissing() throws Exception {
             mockMvc.perform(delete("/users/1"))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).deleteUser(anyInt());
         }
 
         @Test
-        void deleteUserShouldReturn403WhenSchemeIsNotBearer() throws Exception {
+        void deleteUserShouldReturn401WhenSchemeIsNotBearer() throws Exception {
             String testJwtToken = "header.payload.signature";
             mockMvc.perform(delete("/users/1")
                             .header("Authorization", "Basic " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).deleteUser(anyInt());
         }
 
         @Test
-        void deleteUserShouldReturn403WhenJwtAccessTokenIsMalformed() throws Exception {
+        void deleteUserShouldReturn401WhenJwtAccessTokenIsMalformed() throws Exception {
             String testJwtToken = "header.payload...";
 
             when(jwtUtil.validateToken(testJwtToken)).thenReturn(false);
             mockMvc.perform(delete("/users/1")
                             .header("Authorization", "Bearer " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).deleteUser(anyInt());
         }
 
         @Test
-        void deleteUserShouldReturn403WhenRequestedUserNotFoundInDB() throws Exception {
+        void deleteUserShouldReturn401WhenRequestedUserNotFoundInDB() throws Exception {
             String testJwtToken = "header.payload.signature";
             User user = UserBuilder.aUser().withId(1).withRole("USER").build();
 
@@ -752,7 +752,7 @@ public class UserControllerTest {
 
             mockMvc.perform(delete("/users/1")
                             .header("Authorization", "Bearer " + testJwtToken))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
 
             verify(userService, never()).deleteUser(anyInt());
         }

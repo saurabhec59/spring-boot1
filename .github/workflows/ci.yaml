@@ -27,4 +27,8 @@ jobs:
           distribution: 'temurin'
 
       - name: run maven build
-        run: ./mvnw clean install
+        run: ./mvnw clean verify
+
+      - name: build docker images
+        run: docker build -t sb-sde-app:${{github.sha}} .
+        # it will create docker image from Dockerfile in root and name it sb-sde-app:<commit-sha>

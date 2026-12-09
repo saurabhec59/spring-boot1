@@ -13,6 +13,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    # We are defining what an automatically generated GITHUB_TOKEN secret in this workflow can do.
+    # Without packages: write permission, the workflow will not be able to push the Docker image to GitHub Container Registry.
+    permissions:
+      contents: read
+      packages: write
+
     env:
       JWT_SECRET_KEY: dGVzdC1zZWNyZXQta2V5LWZvci1sb2NhbC1kZXZlbG9wbWVudC1vbmx5LWRvLW5vdC11c2UtaW4tcHJvZHVjdGlvbi10aGlzLWlzLWp1c3QtZm9yLWxlYXJuaW5n
 
@@ -27,4 +33,18 @@ jobs:
           distribution: 'temurin'
 
       - name: run maven build
-        run: ./mvnw clean install
+        run: ./mvnw clean verify
+
+      # it will create docker image from Dockerfile in root and name of image will be as per docker push convention.
+      - name: build docker images
+        run: docker build -t ghcr.io/${{ github.repository_owner }}/sb-sde-app:${{github.sha}} .
+
+      # push build artifact/docker image to ghcr only when code is pushed to master or merged to master branch.
+      # secrets.GITHUB_TOKEN is a random temporarily generated token by github for each workflow run. alternate:  uses: docker/login-action@v3
+      - name: login to ghcr.io
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: push docker image to ghcr.io
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: docker push ghcr.io/${{ github.repository_owner }}/sb-sde-app:${{github.sha}}

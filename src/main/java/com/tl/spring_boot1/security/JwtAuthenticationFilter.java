@@ -7,25 +7,28 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.security.web.AuthenticationEntryPoint;
 
 import java.io.IOException;
 import java.util.Collections;
 
-@Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    @Autowired
-    private JwtUtil jwtUtil;
+    private final JwtUtil jwtUtil;
+    private final UserRepository userRepository;
+    private final AuthenticationEntryPoint authenticationEntryPoint;
 
-    @Autowired
-    private UserRepository userRepository;
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserRepository userRepository, AuthenticationEntryPoint authenticationEntryPoint) {
+        this.jwtUtil = jwtUtil;
+        this.userRepository = userRepository;
+        this.authenticationEntryPoint = authenticationEntryPoint;
+    }
 
     @Override
     protected void doFilterInternal( HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -35,27 +38,40 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 2. Check if header exists and starts with "Bearer "
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
+            filterChain.doFilter(request, response); // do not throw otherwise public endpoints will be blocked as well
             return;
         }
 
-        // 3. Extract token (remove "Bearer " prefix)
-        final String token = authHeader.substring(7);
+        User user;
 
-        // 4. Validate token
-        if (!jwtUtil.validateToken(token)) {
-            filterChain.doFilter(request, response);
+        try{
+            // 3. Extract token (remove "Bearer " prefix)
+            final String token = authHeader.substring(7);
+
+            // 4. Validate token
+            if (!jwtUtil.validateToken(token)) {
+                throw new BadCredentialsException("Invalid access token");
+            }
+
+            // 5. Extract user ID from token
+            Integer userId = jwtUtil.getIdFromToken(token);
+
+            // 6. Load user from database
+            user = userRepository.findById(userId).orElse(null);
+            if (user == null) {
+                throw new BadCredentialsException("User not found");
+            }
+        }catch(BadCredentialsException ex){
+            authenticationEntryPoint.commence(request, response, ex);
             return;
-        }
-
-        // 5. Extract user ID from token
-        Integer userId = jwtUtil.getIdFromToken(token);
-
-        // 6. Load user from database
-        User user = userRepository.findById(userId).orElse(null);
-        if (user == null) {
-            filterChain.doFilter(request, response);
-            return;
+            /*
+                return immediately so that request can not be processed further in filter chain.
+                Since this filter is registered before 'ExceptionTranslationFilter' this exception thrown here
+                can't be caught by this. That's why manually invoking 'authenticationEntryPoint' handler.
+                NOTE:
+                filterChain.doFilter() should not be put inside above try block otherwise if later downstream
+                filters throws exception then it might be caught by our this catch block
+             */
         }
 
         // 7. Create Spring Security authentication object

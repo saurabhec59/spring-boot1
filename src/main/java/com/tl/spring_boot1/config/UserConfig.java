@@ -48,6 +48,7 @@ public class UserConfig {
 
         // Configure which endpoints need authentication
         httpSecurity.authorizeHttpRequests(auth -> auth
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()  // Login - public
                 .requestMatchers(HttpMethod.POST, "/auth/refresh").permitAll() // refresh access token - public
                 .requestMatchers(HttpMethod.POST, "/auth/logout").permitAll() // logout - public
